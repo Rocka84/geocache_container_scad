@@ -1,0 +1,353 @@
+height = 40;
+
+Text_A1 = "";
+Text_A2 = "";
+Text_B1 = "geocaching.com";
+Text_B2 = "";
+
+font = "Liberation Sans Narrow:style=Bold";
+// 0 = auto size
+Text_A_size = 0; //[0:0.1:10]
+Text_B_size = 0; //[0:0.1:10]
+
+same_radius = true;
+outer_radius = 13.5;
+
+lid_eylets = false;
+
+part = "both"; //["container", "lid", "both", "assembled", "text_only": "text only (use for multicolor printing)"]
+test_cut = false;
+thread_type = "PCO_1881"; //["PCO_1881": "PCO 1881 (PETling kurz, 2.7mm)", "PCO_1810": "PCO 1810 (PETling lang, 3.175mm)"]
+
+$fn = 300;
+
+module __Customizer_End__(){}
+
+// PCO-1881 / PCO-1810 (28mm PETling) base dimensions
+is_1810 = (thread_type == "PCO_1810");
+thread_pitch = is_1810 ? 3.175 : 2.7;
+neck_h = is_1810 ? 16.0 : 12.0;
+c_thread_turns = is_1810 ? 2.0 : 1.75;
+
+r_inner = 11.0;
+r_neck = 12.5;
+r_thread_pet = 13.7;
+neck_overlap = 0.2;
+
+// 3D-print tolerances and wall thicknesses
+container_tol = 0.2;
+lid_bore_tol = 0.4;
+lid_crest_tol = 0.2;
+lid_wall = 1.5;
+
+// Derived radii and heights
+r_c_thread = r_thread_pet - container_tol;
+r_lid_inner = r_thread_pet + lid_bore_tol;
+r_lid_crest = r_neck + lid_crest_tol;
+r_lid = r_lid_inner + lid_wall;
+
+r_outer = same_radius ? r_lid : outer_radius;
+c_lip = r_lid - r_outer;
+
+bottom_chamfer = min(1.5, max(0, r_outer - r_inner));
+text_z_min = bottom_chamfer;
+text_z_max = height - (c_lip > 0 ? c_lip + 0.6 : 0);
+
+lid_bottom = lid_eylets ? 4 : 2;
+lid_cavity_h = neck_h + 1.0;
+lid_h = lid_bottom + lid_cavity_h;
+
+thread_flank_angle = 30;
+
+function thread_flank_dz(depth, pitch, flank_angle = thread_flank_angle) =
+  let (crest_w = pitch / 8) min(depth * tan(flank_angle), (pitch * 0.92 - crest_w) / 2);
+
+function thread_root_w(depth, pitch, flank_angle = thread_flank_angle) =
+  pitch / 8 + 2 * thread_flank_dz(depth, pitch, flank_angle);
+
+module helix_extrude(
+  profile,
+  radius,
+  param1,
+  param2,
+  mode = 1,
+  fn = ($fn == 0 ? 36 : $fn)
+) {
+  pitch = (
+    mode == 1 ? param1
+    : mode == 2 ? param1
+    : mode == 3 ? 2 * PI * radius * tan(param1)
+    : mode == 4 ? 2 * PI * radius * tan(param1)
+    : mode == 5 ? param2 / param1 : undef
+  );
+
+  h_total = (
+    mode == 1 ? param2
+    : mode == 2 ? pitch * param2
+    : mode == 3 ? param2
+    : mode == 4 ? pitch * param2
+    : mode == 5 ? param2 : undef
+  );
+
+  points = [
+    for (a = [0:360 / fn:h_total / pitch * 360]) for (p = [0:len(profile) - 1]) [
+      (profile[p][0] + radius) * cos(a),
+      (profile[p][0] + radius) * sin(a),
+      profile[p][1] + a / 360 * pitch,
+    ],
+  ];
+
+  n = len(profile);
+  p = len(points);
+  faces = [
+    for (i = [1:n - 2]) [0, i, i + 1],
+    for (pt = [0:n:p - n - 1]) for (s = [0:n - 1]) let (
+      o1 = pt + s,
+      o2 = n,
+      a = o1,
+      b = o1 + o2,
+      c = (s == n - 1 ? o1 + 1 : o1 + o2 + 1),
+      d = (s == n - 1 ? o1 - o2 + 1 : o1 + 1)
+    ) each [[a, b, c], [a, c, d]],
+    for (i = [1:n - 2]) [p - 1, p - 1 - i, p - 2 - i],
+  ];
+
+  polyhedron(points, faces, convexity=10);
+}
+
+module thread(
+  r_root,
+  r_crest,
+  pitch,
+  length,
+  fn = ($fn == 0 ? 36 : $fn),
+  flank_angle = thread_flank_angle,
+  wall_anchor = 0.5
+) {
+  inner = r_crest < r_root;
+  depth = abs(r_crest - r_root);
+  crest_w = pitch / 8;
+  flank_dz = thread_flank_dz(depth, pitch, flank_angle);
+  root_w = crest_w + 2 * flank_dz;
+
+  // Clockwise profile in (x, z) so polyhedron normals always point outward
+  profile =
+    inner ? [
+        [depth + wall_anchor, 0],
+        [depth, 0],
+        [0, flank_dz],
+        [0, flank_dz + crest_w],
+        [depth, root_w],
+        [depth + wall_anchor, root_w],
+      ]
+    : [
+      [0, root_w],
+      [wall_anchor, root_w],
+      [wall_anchor + depth, flank_dz + crest_w],
+      [wall_anchor + depth, flank_dz],
+      [wall_anchor, 0],
+      [0, 0],
+    ];
+
+  helix_radius = inner ? r_crest : r_root - wall_anchor;
+
+  helix_extrude(
+    profile=profile,
+    radius=helix_radius,
+    param1=pitch,
+    param2=length,
+    mode=1,
+    fn=fn
+  );
+}
+
+c_thread_len = c_thread_turns * thread_pitch;
+c_thread_root_w = thread_root_w(r_c_thread - r_neck, thread_pitch);
+c_thread_z = max(0.5, neck_h - 1.0 - (c_thread_len + c_thread_root_w));
+
+module container_thread() {
+  render() difference() {
+      union() {
+        cylinder(r=r_neck, h=neck_h-0.4);
+        translate([0, 0, neck_h-0.4]) cylinder(r1=r_neck, r2=r_neck-0.4, h=0.4);
+        intersection() {
+          translate([0, 0, c_thread_z])
+            thread(r_neck, r_c_thread, thread_pitch, c_thread_len);
+          translate([0, 0, 0.2])
+            cylinder(r=r_c_thread + 1, h=neck_h - 0.6);
+        }
+      }
+      translate([0, 0, -1]) cylinder(r=r_inner, h=neck_h + 2);
+      translate([0, 0, neck_h - 0.4])
+        cylinder(r1=r_inner, r2=r_inner + 0.45, h=0.45);
+    }
+}
+
+function sum_list(v, i = 0) =
+  i >= len(v) ? 0 : v[i] + sum_list(v, i + 1);
+
+function est_char_width(c) =
+  len(search(c, "ijlI1.,!|:;'\" ")) > 0 ? 0.34
+  : len(search(c, "frt()-/\\")) > 0 ? 0.45
+  : len(search(c, "mwMW@%")) > 0 ? 0.95
+  : len(search(c, "ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ")) > 0 ? 0.78
+  : 0.62;
+
+// Text width per 1mm font size; uses exact textmetrics() if enabled, else heuristic
+function text_unit_width(txt) =
+  len(txt) == 0 ? 0
+  : let (tm = textmetrics(txt, size=10, font=font))
+      !is_undef(tm) ? tm.size[0] / 10
+      : sum_list([for (i = [0:len(txt) - 1]) est_char_width(txt[i])]) * 1.05;
+
+function auto_side_text_size(t1, t2) =
+  let (
+    two_lines = (t1 != "" && t2 != ""),
+    avail_len = max(4, (text_z_max - text_z_min) - 6.0),
+    max_w = max(text_unit_width(t1), text_unit_width(t2)),
+    max_h = (two_lines ? 0.36 : 0.45) * r_outer
+  )
+    max_w <= 0 ? 0 : min(max_h, avail_len / max_w);
+
+module curved_text(txt, size, thickness = 0.65) {
+  text_z_center = (text_z_min + text_z_max) / 2;
+  difference() {
+    intersection() {
+      translate([0, r_outer - 5, text_z_center])
+        rotate([-90, 90, 0])
+          linear_extrude(10) {
+            text(txt, size=size, halign="center", valign="center", font=font);
+          }
+      translate([0, 0, text_z_min])
+        cylinder(r=r_outer + 0.01, h=max(0.1, text_z_max - text_z_min));
+    }
+    translate([0, 0, -1])
+      cylinder(r=r_outer - thickness, h=height + 2);
+  }
+}
+
+module create_side_text(t1, t2, manual_size) {
+  size = manual_size > 0 ? manual_size : auto_side_text_size(t1, t2);
+  line_angle = (size * 1.45 / 2) / r_outer * 180 / PI;
+  if (size > 0) {
+    if (t1 != "" && t2 != "") {
+      rotate([0, 0, line_angle])
+        curved_text(t1, size);
+      rotate([0, 0, -line_angle])
+        curved_text(t2, size);
+    } else if (t1 != "") {
+      curved_text(t1, size);
+    } else if (t2 != "") {
+      curved_text(t2, size);
+    }
+  }
+}
+
+module create_text() {
+  render() {
+    create_side_text(Text_A1, Text_A2, Text_A_size);
+    rotate([0, 0, 180])
+      create_side_text(Text_B1, Text_B2, Text_B_size);
+  }
+}
+
+module container() {
+  translate([0, 0, height - neck_overlap]) container_thread();
+  difference() {
+    union() {
+      if (bottom_chamfer > 0) {
+        cylinder(r1=r_outer - bottom_chamfer, r2=r_outer, h=bottom_chamfer);
+        translate([0, 0, bottom_chamfer])
+          cylinder(r=r_outer, h=height - bottom_chamfer);
+      } else {
+        cylinder(r=r_outer, h=height);
+      }
+
+      if (c_lip > 0) {
+        translate([0, 0, height - c_lip - 0.6])
+          cylinder(r1=r_outer, r2=r_lid, h=c_lip);
+        translate([0, 0, height - 0.6])
+          cylinder(r=r_lid, h=0.6);
+      }
+    }
+    translate([0, 0, 1.6])
+      union() {
+        cylinder(r1=r_inner - 1, r2=r_inner, h=1);
+        translate([0, 0, 1]) cylinder(r=r_inner, h=height - 1);
+      }
+
+    create_text();
+  }
+}
+
+module lid() {
+  lid_add_eyelets() {
+    difference() {
+      union() {
+        cylinder(r1=r_lid - 1, r2=r_lid, h=1);
+        translate([0, 0, 1]) cylinder(r=r_lid, h=lid_h - 1.4);
+        translate([0, 0, lid_h - 0.4]) cylinder(r1=r_lid, r2=r_lid - 0.4, h=0.4);
+      }
+      translate([0, 0, lid_bottom]) cylinder(r=r_lid_inner, h=lid_cavity_h + 1);
+    }
+    intersection() {
+      translate([0, 0, lid_bottom - thread_pitch])
+        thread(r_lid_inner, r_lid_crest, thread_pitch, lid_cavity_h + 2 * thread_pitch);
+      translate([0, 0, lid_bottom - 0.2])
+        cylinder(r=r_lid - 0.45, h=lid_cavity_h + 0.2);
+    }
+  }
+}
+
+module mirror_copy(axis) {
+  children();
+  mirror(axis) children();
+}
+
+module lid_add_eyelets() {
+  if (!lid_eylets)
+    children();
+  else {
+    eyelet_x = ( (r_lid - 1) + (r_lid_inner - lid_bottom)) / 2;
+    difference() {
+      children();
+      mirror_copy([1, 0, 0])
+        translate([eyelet_x, 0, 0])
+          rotate([0, 45, 0])
+            cylinder(h=2 * lid_bottom + 4, r=1, center=true);
+    }
+  }
+}
+
+// Compute phase angle so container and lid threads mesh in assembled view
+assembled_gap = 0.1;
+l_thread_root_w = thread_root_w(r_lid_inner - r_lid_crest, thread_pitch);
+c_tooth_z0 = (height - neck_overlap) + c_thread_z + c_thread_root_w / 2;
+l_tooth_z0 = (height + lid_h + assembled_gap) - (lid_bottom - thread_pitch + l_thread_root_w / 2);
+assembled_lid_rot = ( ( (l_tooth_z0 - c_tooth_z0) % thread_pitch) - thread_pitch / 2) / thread_pitch * 360;
+
+difference() {
+  if (part == "container")
+    container();
+  else if (part == "lid")
+    render() lid();
+  else if (part == "assembled") {
+    container();
+    translate([0, 0, height + lid_h + assembled_gap])
+      rotate([0, 0, assembled_lid_rot])
+        rotate([180, 0, 0])
+          lid();
+    color("white") create_text();
+  } else if (part == "both") {
+    container();
+    translate([r_outer + r_lid + 8, 0, 0])
+      lid();
+  } else if (part == "text_only") {
+    create_text();
+  }
+
+  if (test_cut)
+    translate([0, 0, -1])
+      rotate([0, 0, -45]) 
+      cube([max(r_outer, r_lid) + 10, max(r_outer, r_lid) + 10, height + lid_h + 10]);
+}
