@@ -1,72 +1,39 @@
 {
-    "fileFormatVersion": "1",
-    "parameterSets": {
-        "New set 1": {
-            "$fn": "200",
-            "font": "Nimbus Sans Narrow:style=Bold",
-            "height": "40",
-            "part": "text_only",
-            "test_cut": "false"
-        },
-        "GCBYWHY": {
-            "$fn": "300",
-            "Text_A1": "GCBYWHY",
-            "Text_A2": "Eisenhaltig",
-            "Text_A_size": "4",
-            "Text_B_size": "3",
-            "font": "Nimbus Sans Narrow:style=Bold",
-            "height": "40",
-            "outer_radius": "13",
-            "part": "container",
-            "same_radius": "false",
-            "test_cut": "false"
-        },
-        "GCBZBEG": {
-            "$fn": "300",
-            "Text_A1": "GCBZBEG",
-            "Text_A2": "4Tara",
-            "Text_A_size": "5.5",
-            "Text_B1": "geocaching.com",
-            "Text_B2": "",
-            "Text_B_size": "3.5",
-            "font": "Nimbus Sans Narrow:style=Bold",
-            "height": "40",
-            "outer_radius": "13",
-            "part": "both",
-            "same_radius": "true",
-            "test_cut": "false"
-        },
-        "New set 2": {
-            "$fn": "300",
-            "Text_A1": "",
-            "Text_A2": "",
-            "Text_A_size": "4",
-            "Text_B1": "geocaching.com",
-            "Text_B2": "",
-            "Text_B_size": "3.5",
-            "font": "Nimbus Sans Narrow:style=Bold",
-            "height": "40",
-            "lid_eylets": "false",
-            "outer_radius": "13",
-            "part": "both",
-            "same_radius": "true",
-            "test_cut": "false"
-        },
-        "New set 3": {
-            "$fn": "300",
-            "Text_A1": "",
-            "Text_A2": "",
-            "Text_A_size": "4",
-            "Text_B1": "geocaching.com",
-            "Text_B2": "",
-            "Text_B_size": "3.5",
-            "font": "Nimbus Sans Narrow:style=Bold",
-            "height": "40",
-            "lid_eylets": "false",
-            "outer_radius": "13",
-            "part": "lid",
-            "same_radius": "true",
-            "test_cut": "false"
-        }
+  "fileFormatVersion": "1",
+  "parameterSets": {
+    "GCBYWHY": {
+      "$fn": "300",
+      "Text_A1": "GCBYWHY",
+      "Text_A2": "Eisenhaltig",
+      "Text_A_size": "4",
+      "Text_B_size": "3",
+      "font": "Nimbus Sans Narrow:style=Bold",
+      "height": "40",
+      "outer_radius": "13",
+      "part": "container",
+      "same_radius": "false",
+      "test_cut": "false",
+      "Text_B1": "geocaching.com",
+      "Text_B2": "",
+      "lid_eylets": "false",
+      "thread_type": "PCO_1881"
+    },
+    "GCBZBEG": {
+      "$fn": "300",
+      "Text_A1": "GCBZBEG",
+      "Text_A2": "4Tara",
+      "Text_A_size": "0",
+      "Text_B1": "geocaching.com",
+      "Text_B2": "",
+      "Text_B_size": "0",
+      "font": "Nimbus Sans Narrow:style=Bold",
+      "height": "40",
+      "outer_radius": "13.5",
+      "part": "both",
+      "same_radius": "true",
+      "test_cut": "false",
+      "lid_eylets": "false",
+      "thread_type": "PCO_1881"
     }
+  }
 }
