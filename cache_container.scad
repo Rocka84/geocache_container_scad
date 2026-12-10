@@ -5,7 +5,7 @@ Text_A2 = "";
 Text_B1 = "geocaching.com";
 Text_B2 = "";
 
-font = "Liberation Sans Narrow:style=Bold";
+font = "TeX Gyre HerosCn:style=Bold";
 // 0 = auto size
 Text_A_size = 0; //[0:0.1:10]
 Text_B_size = 0; //[0:0.1:10]
@@ -22,6 +22,15 @@ thread_type = "PCO_1881"; //["PCO_1881": "PCO 1881 (PETling kurz, 2.7mm)", "PCO_
 $fn = 300;
 
 module __Customizer_End__(){}
+
+use <fonts/texgyreheros-regular.otf>
+use <fonts/texgyreheros-bold.otf>
+use <fonts/texgyreheros-italic.otf>
+use <fonts/texgyreheros-bolditalic.otf>
+use <fonts/texgyreheroscn-regular.otf>
+use <fonts/texgyreheroscn-bold.otf>
+use <fonts/texgyreheroscn-italic.otf>
+use <fonts/texgyreheroscn-bolditalic.otf>
 
 // PCO-1881 / PCO-1810 (28mm PETling) base dimensions
 is_1810 = (thread_type == "PCO_1810");
