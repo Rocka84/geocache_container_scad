@@ -16,7 +16,11 @@
       "Text_B1": "geocaching.com",
       "Text_B2": "",
       "lid_eylets": "false",
-      "thread_type": "PCO_1881"
+      "thread_type": "PCO_1881",
+      "logo_on_side_A": "false",
+      "logo_on_sides": "one",
+      "logo_size": "15",
+      "logo_rotate": "0"
     },
     "GCBZBEG": {
       "$fn": "300",
@@ -34,6 +38,53 @@
       "test_cut": "false",
       "lid_eylets": "false",
       "thread_type": "PCO_1881"
+    },
+    "Example": {
+      "height": "30",
+      "Text_A1": "GCXYABC",
+      "Text_A2": "Example",
+      "Text_B1": "coord.info",
+      "Text_B2": "",
+      "font": "TeX Gyre HerosCn:style=Bold",
+      "Text_A_size": "0",
+      "Text_B_size": "0",
+      "logo_on_side_A": "false",
+      "logo_on_sides": "one",
+      "logo_size": "20",
+      "logo_rotate": "0",
+      "same_radius": "true",
+      "outer_radius": "13.5",
+      "lid_eylets": "true",
+      "part": "both",
+      "test_cut": "false",
+      "thread_type": "PCO_1881",
+      "$fn": "300"
+    },
+    "Pole Cap": {
+      "part": "lid",
+      "height": "35",
+      "same_radius": "true",
+      "outer_radius": "13.5",
+      "thread_type": "PCO_1881",
+      "Text_A1": "",
+      "Text_A2": "",
+      "Text_B1": "geocaching.com",
+      "Text_B2": "",
+      "font": "TeX Gyre HerosCn:style=Bold",
+      "Text_A_size": "0",
+      "Text_B_size": "0",
+      "logo_on_side_A": "false",
+      "logo_on_sides": "one",
+      "logo_size": "20",
+      "logo_rotate": "0",
+      "lid_eylets": "false",
+      "pole_cap": "true",
+      "pole_cap_d": "60.5",
+      "pole_cap_h": "50",
+      "test_cut": "false",
+      "$fn": "300",
+      "pole_cap_ridge": "true",
+      "pole_cap_reinforcement": "true"
     }
   }
 }

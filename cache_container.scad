@@ -1,29 +1,49 @@
-height = 40;
+part = "both"; //["container", "lid", "both", "assembled", "text_only": "text only (use for multicolor printing)"]
 
+/* [Dimensions] */
+height = 40;
+// give the container the same outer radius as the lid
+same_radius = true;
+// ignored if "same radius" is active
+outer_radius = 13.5;
+thread_type = "PCO_1881"; //["PCO_1881": "PCO 1881 (PETling kurz, 2.7mm)", "PCO_1810": "PCO 1810 (PETling lang, 3.175mm)"]
+
+
+/* [Text] */
+// Text on side A, first line
 Text_A1 = "";
+// Text on side A, second line
 Text_A2 = "";
+// Text on side B, first line
 Text_B1 = "geocaching.com";
+// Text on side B, second line
 Text_B2 = "";
 
 font = "TeX Gyre HerosCn:style=Bold";
 // 0 = auto size
 Text_A_size = 0; //[0:0.1:10]
+// 0 = auto size
 Text_B_size = 0; //[0:0.1:10]
 
+/* [Logo] */
+// Logo instead of text on side A
 logo_on_side_A = false;
-logo_on_sides = "none"; //["none": "None", "one": "One side (90°)", "both": "Both sides (90° & 270°)"]
+logo_on_sides = "one"; //["none": "None", "one": "One side (90°)", "both": "Both sides (90° & 270°)"]
 logo_size = 20; //[5:0.5:25]
 logo_rotate = 0; //[0: "Upright", 90: "Horizontal (like text)"]
 
-same_radius = true;
-outer_radius = 13.5;
-
+/* [Lid] */
 lid_eylets = false;
+pole_cap=false;
+//Inner diameter of the cap
+pole_cap_d=50.5;
+//Outer height of the cap
+pole_cap_h=50;
+pole_cap_ridge=true;
+pole_cap_reinforcement=true;
 
-part = "both"; //["container", "lid", "both", "assembled", "text_only": "text only (use for multicolor printing)"]
+/* [Debugging] */
 test_cut = false;
-thread_type = "PCO_1881"; //["PCO_1881": "PCO 1881 (PETling kurz, 2.7mm)", "PCO_1810": "PCO 1810 (PETling lang, 3.175mm)"]
-
 $fn = 300;
 
 module __Customizer_End__(){}
@@ -337,6 +357,7 @@ module container() {
 }
 
 module lid() {
+  lid_pole_cap()
   lid_add_eyelets() {
     difference() {
       union() {
@@ -374,13 +395,48 @@ module lid_add_eyelets() {
     }
   }
 }
+ 
+module lid_pole_cap() {
+  children();
+  if (pole_cap) {
+    //color("white", 0.8)
+    difference() {
+      d=pole_cap_d+2*lid_wall;
+      union(){
+        cylinder(h = bottom_chamfer, d1 = d-bottom_chamfer, d2 = d);
+        translate([0, 0, bottom_chamfer]) 
+          cylinder(h = pole_cap_h-2*bottom_chamfer, d = d);
+        translate([0, 0, pole_cap_h-bottom_chamfer]) 
+          cylinder(h = bottom_chamfer, d1 = d, d2 = d-bottom_chamfer);
+      }      
+      translate([0, 0, lid_bottom]) cylinder(h = pole_cap_h, d = pole_cap_d);
+    }
+    if (pole_cap_ridge)
+      rotate_extrude(360) translate([pole_cap_d/2+0.6, pole_cap_h-10, 0]) circle(r = 0.8);
 
-// Compute phase angle so container and lid threads mesh in assembled view
-assembled_gap = 0.1;
-l_thread_root_w = thread_root_w(r_lid_inner - r_lid_crest, thread_pitch);
-c_tooth_z0 = (height - neck_overlap) + c_thread_z + c_thread_root_w / 2;
-l_tooth_z0 = (height + lid_h + assembled_gap) - (lid_bottom - thread_pitch + l_thread_root_w / 2);
-assembled_lid_rot = ( ( (l_tooth_z0 - c_tooth_z0) % thread_pitch) - thread_pitch / 2) / thread_pitch * 360;
+    //Reinforcement
+    b=45;
+    w=10;
+    if (pole_cap_reinforcement)
+    for (a=[0,90,180,270])
+      rotate([0, 0, a])
+        intersection() {
+          rotate([0, 0, -b/2])
+            rotate_extrude(b)
+            translate([r_lid, 0, lid_bottom]) 
+            polygon([
+              [0,0],
+              [0,lid_h-0.4],
+              [pole_cap_d/2-r_lid,0]
+            ]);
+      
+          translate([r_lid-2, -w/2, lid_bottom])
+            cube([pole_cap_d/2-r_lid+2, w, lid_h]);
+        }
+  }
+}
+
+
 
 difference() {
   if (part == "container")
@@ -388,6 +444,13 @@ difference() {
   else if (part == "lid")
     render() lid();
   else if (part == "assembled") {
+    // Compute phase angle so container and lid threads mesh in assembled view
+    assembled_gap = 0.1;
+    l_thread_root_w = thread_root_w(r_lid_inner - r_lid_crest, thread_pitch);
+    c_tooth_z0 = (height - neck_overlap) + c_thread_z + c_thread_root_w / 2;
+    l_tooth_z0 = (height + lid_h + assembled_gap) - (lid_bottom - thread_pitch + l_thread_root_w / 2);
+    assembled_lid_rot = ( ( (l_tooth_z0 - c_tooth_z0) % thread_pitch) - thread_pitch / 2) / thread_pitch * 360;
+
     container();
     translate([0, 0, height + lid_h + assembled_gap])
       rotate([0, 0, assembled_lid_rot])
@@ -396,7 +459,7 @@ difference() {
     color("white") create_text();
   } else if (part == "both") {
     container();
-    translate([r_outer + r_lid + 8, 0, 0])
+    translate([r_outer + (pole_cap ? pole_cap_d/2 : r_lid) + 8, 0, 0])
       lid();
   } else if (part == "text_only") {
     create_text();
@@ -405,5 +468,5 @@ difference() {
   if (test_cut)
     translate([0, 0, -1])
       rotate([0, 0, -45])
-        cube([max(r_outer, r_lid) + 10, max(r_outer, r_lid) + 10, height + lid_h + 10]);
+        cube([100,100, height + lid_h + 10]);
 }
