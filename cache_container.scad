@@ -10,6 +10,11 @@ font = "TeX Gyre HerosCn:style=Bold";
 Text_A_size = 0; //[0:0.1:10]
 Text_B_size = 0; //[0:0.1:10]
 
+logo_on_side_A = false;
+logo_on_sides = "none"; //["none": "None", "one": "One side (90°)", "both": "Both sides (90° & 270°)"]
+logo_size = 20; //[5:0.5:25]
+logo_rotate = 0; //[0: "Upright", 90: "Horizontal (like text)"]
+
 same_radius = true;
 outer_radius = 13.5;
 
@@ -67,6 +72,8 @@ lid_cavity_h = neck_h + 1.0;
 lid_h = lid_bottom + lid_cavity_h;
 
 thread_flank_angle = 30;
+
+is_webscad = !is_undef($webscad) && $webscad;
 
 function thread_flank_dz(depth, pitch, flank_angle = thread_flank_angle) =
   let (crest_w = pitch / 8) min(depth * tan(flank_angle), (pitch * 0.92 - crest_w) / 2);
@@ -177,8 +184,8 @@ c_thread_z = max(0.5, neck_h - 1.0 - (c_thread_len + c_thread_root_w));
 module container_thread() {
   render() difference() {
       union() {
-        cylinder(r=r_neck, h=neck_h-0.4);
-        translate([0, 0, neck_h-0.4]) cylinder(r1=r_neck, r2=r_neck-0.4, h=0.4);
+        cylinder(r=r_neck, h=neck_h - 0.4);
+        translate([0, 0, neck_h - 0.4]) cylinder(r1=r_neck, r2=r_neck - 0.4, h=0.4);
         intersection() {
           translate([0, 0, c_thread_z])
             thread(r_neck, r_c_thread, thread_pitch, c_thread_len);
@@ -205,9 +212,8 @@ function est_char_width(c) =
 // Text width per 1mm font size; uses exact textmetrics() if enabled, else heuristic
 function text_unit_width(txt) =
   len(txt) == 0 ? 0
-  : let (tm = textmetrics(txt, size=10, font=font))
-      !is_undef(tm) ? tm.size[0] / 10
-      : sum_list([for (i = [0:len(txt) - 1]) est_char_width(txt[i])]) * 1.05;
+  : let (tm = textmetrics(txt, size=10, font=font)) !is_undef(tm) ? tm.size[0] / 10
+  : sum_list([for (i = [0:len(txt) - 1]) est_char_width(txt[i])]) * 1.05;
 
 function auto_side_text_size(t1, t2) =
   let (
@@ -215,8 +221,7 @@ function auto_side_text_size(t1, t2) =
     avail_len = max(4, (text_z_max - text_z_min) - 6.0),
     max_w = max(text_unit_width(t1), text_unit_width(t2)),
     max_h = (two_lines ? 0.36 : 0.45) * r_outer
-  )
-    max_w <= 0 ? 0 : min(max_h, avail_len / max_w);
+  ) max_w <= 0 ? 0 : min(max_h, avail_len / max_w);
 
 module curved_text(txt, size, thickness = 0.65) {
   text_z_center = (text_z_min + text_z_max) / 2;
@@ -252,11 +257,53 @@ module create_side_text(t1, t2, manual_size) {
   }
 }
 
+module logo_2d(size = logo_size) {
+  scale(size / 21.824)
+    translate([-21.824 / 2, -12])
+      intersection() {
+        if (is_webscad) {
+          import("https://cdn.jsdelivr.net/npm/simple-icons/icons/geocaching.svg", dpi=25.4, center=false);
+        } else {
+          //Please download the logo (e.g. from the URL above) and place it in the same folder as this script
+          import("geocaching.svg", dpi=25.4, center=false);
+        }
+        square([22, 24]);
+      }
+}
+
+module curved_logo(size = logo_size, thickness = 0.65) {
+  text_z_center = (text_z_min + text_z_max) / 2;
+  difference() {
+    intersection() {
+      translate([0, 0, text_z_center])
+        rotate([90, 0, 180])
+          linear_extrude(r_outer + 2)
+            rotate([0, 0, -logo_rotate])
+              logo_2d(size);
+      translate([0, 0, text_z_min])
+        cylinder(r=r_outer + 0.01, h=max(0.1, text_z_max - text_z_min));
+    }
+    translate([0, 0, -1])
+      cylinder(r=r_outer - thickness, h=height + 2);
+  }
+}
+
 module create_text() {
   render() {
-    create_side_text(Text_A1, Text_A2, Text_A_size);
+    if (logo_on_side_A)
+      curved_logo();
+    else
+      create_side_text(Text_A1, Text_A2, Text_A_size);
+
     rotate([0, 0, 180])
       create_side_text(Text_B1, Text_B2, Text_B_size);
+
+    if (logo_on_sides == "one" || logo_on_sides == "both")
+      rotate([0, 0, 90])
+        curved_logo();
+    if (logo_on_sides == "both")
+      rotate([0, 0, -90])
+        curved_logo();
   }
 }
 
@@ -357,6 +404,6 @@ difference() {
 
   if (test_cut)
     translate([0, 0, -1])
-      rotate([0, 0, -45]) 
-      cube([max(r_outer, r_lid) + 10, max(r_outer, r_lid) + 10, height + lid_h + 10]);
+      rotate([0, 0, -45])
+        cube([max(r_outer, r_lid) + 10, max(r_outer, r_lid) + 10, height + lid_h + 10]);
 }
