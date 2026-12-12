@@ -11,9 +11,9 @@ thread_type = "PCO_1881"; //["PCO_1881": "PCO 1881 (PETling kurz, 2.7mm)", "PCO_
 
 /* [Text] */
 // Text on side A, first line
-Text_A1 = "";
+Text_A1 = "GCXXXXX";
 // Text on side A, second line
-Text_A2 = "";
+Text_A2 = "My Cache Name";
 // Text on side B, first line
 Text_B1 = "geocaching.com";
 // Text on side B, second line
