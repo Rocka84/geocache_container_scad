@@ -235,13 +235,12 @@ function text_unit_width(txt) =
   : let (tm = textmetrics(txt, size=10, font=font)) !is_undef(tm) ? tm.size[0] / 10
   : sum_list([for (i = [0:len(txt) - 1]) est_char_width(txt[i])]) * 1.05;
 
-function auto_side_text_size(t1, t2) =
+function auto_line_text_size(txt, two_lines = false) =
   let (
-    two_lines = (t1 != "" && t2 != ""),
     avail_len = max(4, (text_z_max - text_z_min) - 6.0),
-    max_w = max(text_unit_width(t1), text_unit_width(t2)),
+    w = text_unit_width(txt),
     max_h = (two_lines ? 0.36 : 0.45) * r_outer
-  ) max_w <= 0 ? 0 : min(max_h, avail_len / max_w);
+  ) w <= 0 ? 0 : min(max_h, avail_len / w);
 
 module curved_text(txt, size, thickness = 0.65) {
   text_z_center = (text_z_min + text_z_max) / 2;
@@ -261,19 +260,24 @@ module curved_text(txt, size, thickness = 0.65) {
 }
 
 module create_side_text(t1, t2, manual_size) {
-  size = manual_size > 0 ? manual_size : auto_side_text_size(t1, t2);
-  line_angle = (size * 1.45 / 2) / r_outer * 180 / PI;
-  if (size > 0) {
-    if (t1 != "" && t2 != "") {
-      rotate([0, 0, line_angle])
-        curved_text(t1, size);
-      rotate([0, 0, -line_angle])
-        curved_text(t2, size);
-    } else if (t1 != "") {
-      curved_text(t1, size);
-    } else if (t2 != "") {
-      curved_text(t2, size);
-    }
+  two_lines = (t1 != "" && t2 != "");
+  s1 = t1 == "" ? 0 : (manual_size > 0 ? manual_size : auto_line_text_size(t1, two_lines));
+  s2 = t2 == "" ? 0 : (manual_size > 0 ? manual_size : auto_line_text_size(t2, two_lines));
+
+  if (two_lines) {
+    gap = 0.45 * (s1 + s2) / 2;
+    a1 = ((s2 + gap) / 2) / r_outer * 180 / PI;
+    a2 = -((s1 + gap) / 2) / r_outer * 180 / PI;
+    if (s1 > 0)
+      rotate([0, 0, a1])
+        curved_text(t1, s1);
+    if (s2 > 0)
+      rotate([0, 0, a2])
+        curved_text(t2, s2);
+  } else if (s1 > 0) {
+    curved_text(t1, s1);
+  } else if (s2 > 0) {
+    curved_text(t2, s2);
   }
 }
 
