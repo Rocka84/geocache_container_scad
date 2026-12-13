@@ -1,0 +1,28 @@
+# Customizable Geocache Container
+
+👉 **[Customize in WebSCAD](https://rocka84.github.io/webscad/?gh=Rocka84/geocache_container_scad&ref=main&file=cache_container.scad&mode=customizer)**
+
+A parametric, PETling-compatible geocache container and lid written in OpenSCAD.
+
+## Features
+
+- **PETling-compatible threads:** Supports **PCO 1881** (modern short 28 mm PETling, 2.7 mm pitch) and **PCO 1810** (classic tall 28 mm PETling, 3.175 mm pitch).
+- **Custom text:** Up to two lines on front and back with automatic per-line font sizing (or manual override).
+- **Optional Geocaching logo:** Place on front and/or sides with adjustable size and orientation.
+- **Multicolor ready:** Export `container` and `text_only` separately for flush multicolor prints.
+- **Customizable dimensions & lid options:** Adjustable height, outer radius, lid eyelets, and optional pole cap.
+
+## Local Usage (OpenSCAD)
+
+1. Open `cache_container.scad` in a recent OpenSCAD version (recommended: OpenSCAD snapshot with Manifold enabled; optionally enable `textmetrics` under *Preferences → Features* for exact font metrics).
+2. If you want to use the optional Geocaching logo locally, download `geocaching.svg` into the same directory as `cache_container.scad`:
+   ```
+   https://cdn.jsdelivr.net/npm/simple-icons/icons/geocaching.svg
+   ```
+   *(In WebSCAD, the SVG is loaded automatically.)*
+
+## License & Third-Party Assets
+
+- **OpenSCAD model & presets (`cache_container.scad`, `cache_container.json`):** Licensed under [Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)](LICENSE).
+- **Fonts (`fonts/`):** The bundled *TeX Gyre Heros* / *TeX Gyre Heros Condensed* fonts are licensed separately under the **GUST Font License (GFL)** — see [`fonts/GUST-FONT-LICENSE.txt`](fonts/GUST-FONT-LICENSE.txt) and [`fonts/README-TeX-Gyre-Heros.txt`](fonts/README-TeX-Gyre-Heros.txt).
+- **Geocaching logo:** Not included in this repository. The Geocaching logo is a registered trademark of Groundspeak, Inc.

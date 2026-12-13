@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
 part = "both"; //["container", "lid", "both", "assembled", "text_only": "text only (use for multicolor printing)"]
 
 /* [Dimensions] */
@@ -101,56 +102,6 @@ function thread_flank_dz(depth, pitch, flank_angle = thread_flank_angle) =
 function thread_root_w(depth, pitch, flank_angle = thread_flank_angle) =
   pitch / 8 + 2 * thread_flank_dz(depth, pitch, flank_angle);
 
-module helix_extrude(
-  profile,
-  radius,
-  param1,
-  param2,
-  mode = 1,
-  fn = ($fn == 0 ? 36 : $fn)
-) {
-  pitch = (
-    mode == 1 ? param1
-    : mode == 2 ? param1
-    : mode == 3 ? 2 * PI * radius * tan(param1)
-    : mode == 4 ? 2 * PI * radius * tan(param1)
-    : mode == 5 ? param2 / param1 : undef
-  );
-
-  h_total = (
-    mode == 1 ? param2
-    : mode == 2 ? pitch * param2
-    : mode == 3 ? param2
-    : mode == 4 ? pitch * param2
-    : mode == 5 ? param2 : undef
-  );
-
-  points = [
-    for (a = [0:360 / fn:h_total / pitch * 360]) for (p = [0:len(profile) - 1]) [
-      (profile[p][0] + radius) * cos(a),
-      (profile[p][0] + radius) * sin(a),
-      profile[p][1] + a / 360 * pitch,
-    ],
-  ];
-
-  n = len(profile);
-  p = len(points);
-  faces = [
-    for (i = [1:n - 2]) [0, i, i + 1],
-    for (pt = [0:n:p - n - 1]) for (s = [0:n - 1]) let (
-      o1 = pt + s,
-      o2 = n,
-      a = o1,
-      b = o1 + o2,
-      c = (s == n - 1 ? o1 + 1 : o1 + o2 + 1),
-      d = (s == n - 1 ? o1 - o2 + 1 : o1 + 1)
-    ) each [[a, b, c], [a, c, d]],
-    for (i = [1:n - 2]) [p - 1, p - 1 - i, p - 2 - i],
-  ];
-
-  polyhedron(points, faces, convexity=10);
-}
-
 module thread(
   r_root,
   r_crest,
@@ -166,35 +117,56 @@ module thread(
   flank_dz = thread_flank_dz(depth, pitch, flank_angle);
   root_w = crest_w + 2 * flank_dz;
 
-  // Clockwise profile in (x, z) so polyhedron normals always point outward
-  profile =
+  // Cross-section [radius, z_offset] ordered clockwise in (r, z) for outward normals
+  section =
     inner ? [
-        [depth + wall_anchor, 0],
-        [depth, 0],
-        [0, flank_dz],
-        [0, flank_dz + crest_w],
-        [depth, root_w],
-        [depth + wall_anchor, root_w],
+        [r_root + wall_anchor, 0],
+        [r_root, 0],
+        [r_crest, flank_dz],
+        [r_crest, flank_dz + crest_w],
+        [r_root, root_w],
+        [r_root + wall_anchor, root_w],
       ]
     : [
-      [0, root_w],
-      [wall_anchor, root_w],
-      [wall_anchor + depth, flank_dz + crest_w],
-      [wall_anchor + depth, flank_dz],
-      [wall_anchor, 0],
-      [0, 0],
+      [r_root - wall_anchor, root_w],
+      [r_root, root_w],
+      [r_crest, flank_dz + crest_w],
+      [r_crest, flank_dz],
+      [r_root, 0],
+      [r_root - wall_anchor, 0],
     ];
 
-  helix_radius = inner ? r_crest : r_root - wall_anchor;
+  n = len(section);
+  steps = max(1, ceil(length / pitch * fn));
 
-  helix_extrude(
-    profile=profile,
-    radius=helix_radius,
-    param1=pitch,
-    param2=length,
-    mode=1,
-    fn=fn
-  );
+  vertices = [
+    for (step = [0:steps])
+      let (
+        frac = step / steps,
+        angle = frac * (length / pitch) * 360,
+        z_shift = frac * length,
+        ca = cos(angle),
+        sa = sin(angle)
+      )
+      for (pt = section)
+        [pt[0] * ca, pt[0] * sa, pt[1] + z_shift],
+  ];
+
+  last = steps * n;
+  start_cap = [for (i = [1:n - 2]) [0, i, i + 1]];
+  end_cap = [for (i = [1:n - 2]) [last, last + i + 1, last + i]];
+  side_faces = [
+    for (step = [0:steps - 1])
+      let (ring0 = step * n, ring1 = ring0 + n)
+      for (i = [0:n - 1])
+        let (j = (i + 1) % n)
+        each [
+          [ring0 + i, ring1 + i, ring1 + j],
+          [ring0 + i, ring1 + j, ring0 + j],
+        ],
+  ];
+
+  polyhedron(points=vertices, faces=concat(start_cap, side_faces, end_cap), convexity=10);
 }
 
 c_thread_len = c_thread_turns * thread_pitch;
