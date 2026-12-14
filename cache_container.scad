@@ -3,7 +3,8 @@
 part = "both"; //["container", "lid", "both", "assembled", "text_only": "text only (use for multicolor printing)", "gasket": "gasket (TPU)"]
 
 /* [Container] */
-height = 40;
+// Usable interior height including neck/thread (mm)
+inner_height = 50; //[15:1:150]
 // give the container the same outer radius as the lid
 same_radius = true;
 // ignored if "same radius" is active
@@ -80,12 +81,36 @@ r_outer = same_radius ? r_lid : outer_radius;
 c_lip = r_lid - r_outer;
 
 bottom_chamfer = min(1.5, max(0, r_outer - r_inner));
+container_bottom = 1.6;
+min_body_h = max(3.0, bottom_chamfer + (c_lip > 0 ? c_lip + 0.6 : 0) + 0.5);
+body_h = max(min_body_h, inner_height + container_bottom - (neck_h - neck_overlap));
+actual_inner_h = body_h + neck_h - neck_overlap - container_bottom;
+
 text_z_min = bottom_chamfer;
-text_z_max = height - (c_lip > 0 ? c_lip + 0.6 : 0);
+text_z_max = body_h - (c_lip > 0 ? c_lip + 0.6 : 0);
 
 lid_bottom = lid_eylets ? 4 : 2;
 lid_cavity_h = neck_h + max(1.0, gasket_h - 0.5);
 lid_h = lid_bottom + lid_cavity_h;
+
+total_h_container = body_h + neck_h - neck_overlap;
+total_h_assembled = max(body_h + lid_h, pole_cap ? pole_cap_h : 0);
+
+echo(
+  str(
+    "Dimensions -> Inner: ",
+    actual_inner_h,
+    "mm (Ø",
+    2 * r_inner,
+    "mm) | Container (no lid): ",
+    total_h_container,
+    "mm | Total (with lid): ",
+    total_h_assembled,
+    "mm"
+  )
+);
+if (actual_inner_h > inner_height + 0.01)
+  echo(str("WARNING: inner_height clamped to minimum ", actual_inner_h, "mm for ", thread_type));
 
 thread_flank_angle = 30;
 
@@ -215,7 +240,7 @@ module curved_text(txt, size, thickness = 0.65) {
         cylinder(r=r_outer + 0.01, h=max(0.1, text_z_max - text_z_min));
     }
     translate([0, 0, -1])
-      cylinder(r=r_outer - thickness, h=height + 2);
+      cylinder(r=r_outer - thickness, h=body_h + 2);
   }
 }
 
@@ -268,7 +293,7 @@ module curved_logo(size = logo_size, thickness = 0.65) {
         cylinder(r=r_outer + 0.01, h=max(0.1, text_z_max - text_z_min));
     }
     translate([0, 0, -1])
-      cylinder(r=r_outer - thickness, h=height + 2);
+      cylinder(r=r_outer - thickness, h=body_h + 2);
   }
 }
 
@@ -292,28 +317,28 @@ module create_text() {
 }
 
 module container() {
-  translate([0, 0, height - neck_overlap]) container_thread();
+  translate([0, 0, body_h - neck_overlap]) container_thread();
   difference() {
     union() {
       if (bottom_chamfer > 0) {
         cylinder(r1=r_outer - bottom_chamfer, r2=r_outer, h=bottom_chamfer);
         translate([0, 0, bottom_chamfer])
-          cylinder(r=r_outer, h=height - bottom_chamfer);
+          cylinder(r=r_outer, h=body_h - bottom_chamfer);
       } else {
-        cylinder(r=r_outer, h=height);
+        cylinder(r=r_outer, h=body_h);
       }
 
       if (c_lip > 0) {
-        translate([0, 0, height - c_lip - 0.6])
+        translate([0, 0, body_h - c_lip - 0.6])
           cylinder(r1=r_outer, r2=r_lid, h=c_lip);
-        translate([0, 0, height - 0.6])
+        translate([0, 0, body_h - 0.6])
           cylinder(r=r_lid, h=0.6);
       }
     }
-    translate([0, 0, 1.6])
+    translate([0, 0, container_bottom])
       union() {
         cylinder(r1=r_inner - 1, r2=r_inner, h=1);
-        translate([0, 0, 1]) cylinder(r=r_inner, h=height - 1);
+        translate([0, 0, 1]) cylinder(r=r_inner, h=body_h);
       }
 
     create_text();
@@ -424,19 +449,19 @@ rotate([0, 0, 180])
       // Compute phase angle so container and lid threads mesh in assembled view
       assembled_gap = 0.1;
       l_thread_root_w = thread_root_w(r_lid_inner - r_lid_crest, thread_pitch);
-      c_tooth_z0 = (height - neck_overlap) + c_thread_z + c_thread_root_w / 2;
-      l_tooth_z0 = (height + lid_h + assembled_gap) - (lid_bottom - thread_pitch + l_thread_root_w / 2);
+      c_tooth_z0 = (body_h - neck_overlap) + c_thread_z + c_thread_root_w / 2;
+      l_tooth_z0 = (body_h + lid_h + assembled_gap) - (lid_bottom - thread_pitch + l_thread_root_w / 2);
       assembled_lid_rot = ( ( (l_tooth_z0 - c_tooth_z0) % thread_pitch) - thread_pitch / 2) / thread_pitch * 360;
 
       container();
-      translate([0, 0, height + lid_h + assembled_gap])
+      translate([0, 0, body_h + lid_h + assembled_gap])
         rotate([0, 0, assembled_lid_rot])
           rotate([180, 0, 0])
             lid();
       color("white") create_text();
       if (gasket_h > 0)
         color("grey")
-          translate([0, 0, height + lid_cavity_h + assembled_gap - gasket_h])
+          translate([0, 0, body_h + lid_cavity_h + assembled_gap - gasket_h])
             create_gasket();
     } else if (part == "both") {
       container();
@@ -452,5 +477,5 @@ rotate([0, 0, 180])
     if (test_cut)
       translate([0, 0, -1])
         rotate([0, 0, -45])
-          cube([40, 40, height + lid_h + 10]);
+          cube([40, 40, total_h_assembled + 10]);
   }
