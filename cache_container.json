@@ -25,7 +25,8 @@
       "test_cut": "false",
       "$fn": "300",
       "pole_cap_ridge": "true",
-      "pole_cap_reinforcement": "true"
+      "pole_cap_reinforcement": "true",
+      "gasket_h": "0"
     },
     "Generic": {
       "part": "both",
@@ -51,7 +52,8 @@
       "pole_cap_ridge": "true",
       "pole_cap_reinforcement": "true",
       "test_cut": "false",
-      "$fn": "300"
+      "$fn": "300",
+      "gasket_h": "0"
     },
     "Small Hanging": {
       "part": "both",
@@ -85,10 +87,10 @@
       "same_radius": "false",
       "outer_radius": "12.5",
       "thread_type": "PCO_1881",
-      "Text_A1": "More info at",
-      "Text_A2": "geocaching.com",
-      "Text_B1": "Official Geocache",
-      "Text_B2": "",
+      "Text_A1": "Official Geocache",
+      "Text_A2": "",
+      "Text_B1": "More info at",
+      "Text_B2": "geocaching.com",
       "font": "TeX Gyre HerosCn:style=Bold",
       "Text_A_size": "0",
       "Text_B_size": "0",
@@ -103,7 +105,8 @@
       "pole_cap_ridge": "true",
       "pole_cap_reinforcement": "true",
       "test_cut": "false",
-      "$fn": "300"
+      "$fn": "300",
+      "gasket_h": "0"
     }
   }
 }
