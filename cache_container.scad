@@ -233,7 +233,7 @@ module curved_text(txt, size, thickness = 0.65) {
     intersection() {
       translate([0, r_outer - 5, text_z_center])
         rotate([-90, 90, 0])
-          linear_extrude(10) {
+          linear_extrude(10, convexity=10) {
             text(txt, size=size, halign="center", valign="center", font=font);
           }
       translate([0, 0, text_z_min])
@@ -286,7 +286,7 @@ module curved_logo(size = logo_size, thickness = 0.65) {
     intersection() {
       translate([0, 0, text_z_center])
         rotate([90, 0, 180])
-          linear_extrude(r_outer + 2)
+          linear_extrude(r_outer + 2, convexity=10)
             rotate([0, 0, -logo_rotate])
               logo_2d(size);
       translate([0, 0, text_z_min])
@@ -297,8 +297,11 @@ module curved_logo(size = logo_size, thickness = 0.65) {
   }
 }
 
+// Align elements to world axes: Side A on -Y (front), Side Logo 1 on -X (left), Side B on +Y (back)
+text_base_angle = 180;
+
 module create_text() {
-  render() {
+  render() rotate([0, 0, text_base_angle]) {
     if (logo_on_side_A)
       curved_logo();
     else
@@ -307,11 +310,12 @@ module create_text() {
     rotate([0, 0, 180])
       create_side_text(Text_B1, Text_B2, Text_B_size);
 
+    // -90 deg places the side logo between Text_A and Text_B when reading top-to-bottom
     if (logo_on_sides == "one" || logo_on_sides == "both")
-      rotate([0, 0, 90])
+      rotate([0, 0, -90])
         curved_logo();
     if (logo_on_sides == "both")
-      rotate([0, 0, -90])
+      rotate([0, 0, 90])
         curved_logo();
   }
 }
@@ -439,43 +443,42 @@ module create_gasket() {
   }
 }
 
-rotate([0, 0, 180])
-  difference() {
-    if (part == "container")
-      container();
-    else if (part == "lid")
-      render() lid();
-    else if (part == "assembled") {
-      // Compute phase angle so container and lid threads mesh in assembled view
-      assembled_gap = 0.1;
-      l_thread_root_w = thread_root_w(r_lid_inner - r_lid_crest, thread_pitch);
-      c_tooth_z0 = (body_h - neck_overlap) + c_thread_z + c_thread_root_w / 2;
-      l_tooth_z0 = (body_h + lid_h + assembled_gap) - (lid_bottom - thread_pitch + l_thread_root_w / 2);
-      assembled_lid_rot = ( ( (l_tooth_z0 - c_tooth_z0) % thread_pitch) - thread_pitch / 2) / thread_pitch * 360;
+difference() {
+  if (part == "container")
+    container();
+  else if (part == "lid")
+    render() lid();
+  else if (part == "assembled") {
+    // Compute phase angle so container and lid threads mesh in assembled view
+    assembled_gap = 0.1;
+    l_thread_root_w = thread_root_w(r_lid_inner - r_lid_crest, thread_pitch);
+    c_tooth_z0 = (body_h - neck_overlap) + c_thread_z + c_thread_root_w / 2;
+    l_tooth_z0 = (body_h + lid_h + assembled_gap) - (lid_bottom - thread_pitch + l_thread_root_w / 2);
+    assembled_lid_rot = ( ( (l_tooth_z0 - c_tooth_z0) % thread_pitch) - thread_pitch / 2) / thread_pitch * 360;
 
-      container();
-      translate([0, 0, body_h + lid_h + assembled_gap])
-        rotate([0, 0, assembled_lid_rot])
-          rotate([180, 0, 0])
-            lid();
-      color("white") create_text();
-      if (gasket_h > 0)
-        color("grey")
-          translate([0, 0, body_h + lid_cavity_h + assembled_gap - gasket_h])
-            create_gasket();
-    } else if (part == "both") {
-      container();
-      translate([r_outer + (pole_cap ? pole_cap_d / 2 : r_lid) + 8, 0, 0])
-        lid();
-    } else if (part == "text_only") {
-      create_text();
-    } else if (part == "gasket") {
-      translate([0, 0, lid_bottom])
-        create_gasket();
-    }
-
-    if (test_cut)
-      translate([0, 0, -1])
-        rotate([0, 0, -45])
-          cube([40, 40, total_h_assembled + 10]);
+    container();
+    translate([0, 0, body_h + lid_h + assembled_gap])
+      rotate([0, 0, assembled_lid_rot])
+        rotate([180, 0, 0])
+          lid();
+    color("white") create_text();
+    if (gasket_h > 0)
+      color("grey")
+        translate([0, 0, body_h + lid_cavity_h + assembled_gap - gasket_h])
+          create_gasket();
+  } else if (part == "both") {
+    container();
+    translate([r_outer + (pole_cap ? pole_cap_d / 2 : r_lid) + 8, 0, 0])
+      lid();
+  } else if (part == "text_only") {
+    create_text();
+  } else if (part == "gasket") {
+    translate([0, 0, lid_bottom])
+      create_gasket();
   }
+
+  if (test_cut)
+    translate([0, 0, -1])
+      rotate([0, 0, -90])
+        cube([40, 40, total_h_assembled + 10]);
+}
