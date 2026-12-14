@@ -9,17 +9,14 @@ A parametric, PETling-compatible geocache container and lid written in OpenSCAD.
 - **PETling-compatible threads:** Supports **PCO 1881** (modern short 28 mm PETling, 2.7 mm pitch) and **PCO 1810** (classic tall 28 mm PETling, 3.175 mm pitch).
 - **Custom text:** Up to two lines on front and back with automatic per-line font sizing (or manual override).
 - **Optional Geocaching logo:** Place on front and/or sides with adjustable size and orientation.
-- **Multicolor ready:** Export `container` and `text_only` separately for flush multicolor prints.
-- **Customizable dimensions & lid options:** Adjustable height, outer radius, lid eyelets, and optional pole cap.
+- **Multicolor & multi-material ready:** Export `container` + `text_only` for flush multicolor prints, and `lid` + `gasket` for a flat TPU sealing gasket.
+- **Flat TPU gasket (`gasket`):** Sits captive in a dedicated recess at the lid floor (held in place by the lid thread, also seals on real PETlings). Print separately in TPU or load together with `lid` for multi-material printing.
+- **Customizable dimensions & lid options:** Set the usable interior height including neck/thread (`inner_height`, with total dimensions logged to the console), outer radius, lid eyelets, and an optional pole cap.
 
 ## Local Usage (OpenSCAD)
 
 1. Open `cache_container.scad` in a recent OpenSCAD version (recommended: OpenSCAD snapshot with Manifold enabled; optionally enable `textmetrics` under *Preferences → Features* for exact font metrics).
-2. If you want to use the optional Geocaching logo locally, download `geocaching.svg` into the same directory as `cache_container.scad`:
-   ```
-   https://cdn.jsdelivr.net/npm/simple-icons/icons/geocaching.svg
-   ```
-   *(In WebSCAD, the SVG is loaded automatically.)*
+2. If you want to use the optional Geocaching logo locally, place a `geocaching.svg` file in the same directory as `cache_container.scad`. *(In WebSCAD, the SVG is loaded automatically.)*
 
 ## License & Third-Party Assets
 
