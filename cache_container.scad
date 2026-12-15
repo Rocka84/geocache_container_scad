@@ -4,12 +4,14 @@ part = "both"; //["container", "lid", "both", "assembled", "text_only": "text on
 
 /* [Container] */
 // Usable interior height including neck/thread (mm)
-inner_height = 50; //[15:1:150]
-// give the container the same outer radius as the lid
-same_radius = true;
-// ignored if "same radius" is active
-outer_radius = 13.5;
-thread_type = "PCO_1881"; //["PCO_1881": "PCO 1881 (PETling kurz, 2.7mm)", "PCO_1810": "PCO 1810 (PETling lang, 3.175mm)"]
+inner_height = 50; //[15:1:200]
+thread_type = "PCO_1881"; //["PCO_1881": "PCO 1881 (PETling kurz, 2.7mm)", "PCO_1810": "PCO 1810 (PETling lang, 3.175mm)", "custom": "Custom diameter (not PETling compatible)"]
+// Ignored unless thread_type is "custom" (mm)
+inner_diameter = 30; //[10:0.5:120]
+// Make container body flush with the lid outer diameter
+flush_with_lid = true;
+// Wall thickness when not flush with lid (mm)
+wall_thickness = 2.5; //[1.2:0.1:10]
 
 /* [Text] */
 // Text on side A, first line
@@ -23,15 +25,21 @@ Text_B2 = "";
 
 font = "TeX Gyre HerosCn:style=Bold";
 // 0 = auto size
-Text_A_size = 0; //[0:0.1:10]
+Text_A_size = 0; //[0:0.1:25]
+// Use the same auto font size for both lines on side A
+Text_A_same_size = false;
+Text_A_orientation = "vertical"; //["vertical": "Vertical", "horizontal": "Horizontal"]
 // 0 = auto size
-Text_B_size = 0; //[0:0.1:10]
+Text_B_size = 0; //[0:0.1:25]
+// Use the same auto font size for both lines on side B
+Text_B_same_size = false;
+Text_B_orientation = "vertical"; //["vertical": "Vertical", "horizontal": "Horizontal"]
 
 /* [Logo] */
 // Logo instead of text on side A
 logo_on_side_A = false;
 logo_on_sides = "one"; //["none": "None", "one": "One side (90°)", "both": "Both sides (90° & 270°)"]
-logo_size = 20; //[5:0.5:25]
+logo_size = 20; //[5:0.5:60]
 logo_rotate = 0; //[0: "Upright", 90: "Horizontal (like text)"]
 
 /* [Lid] */
@@ -54,34 +62,41 @@ module __Customizer_End__(){}
 
 use <fonts/texgyreheroscn-bold.otf>
 
-// PCO-1881 / PCO-1810 (28mm PETling) base dimensions
+// PCO-1881 / PCO-1810 (28mm PETling) or custom diameter base dimensions
+is_custom = (thread_type == "custom");
 is_1810 = (thread_type == "PCO_1810");
-thread_pitch = is_1810 ? 3.175 : 2.7;
-neck_h = is_1810 ? 16.0 : 12.0;
-c_thread_turns = is_1810 ? 2.0 : 1.75;
+// Smoothly scale thread pitch, depth, clearance and walls for large custom diameters (40..100mm)
+custom_scale = is_custom ? min(1, max(0, (inner_diameter - 40) / 60)) : 0;
 
-r_inner = 11.0;
-r_neck = 12.5;
-r_thread_pet = 13.7;
-neck_overlap = 0.2;
+thread_pitch = is_1810 ? 3.175 : 2.7 + 1.3 * custom_scale;
+neck_h = is_1810 ? 16.0 : 12.0 + 4.0 * custom_scale;
+c_thread_turns = is_1810 ? 2.0 : 1.75;
 
 // 3D-print tolerances and wall thicknesses
 container_tol = 0.2;
-lid_bore_tol = 0.4;
-lid_crest_tol = 0.2;
-lid_wall = 1.5;
+lid_bore_tol = 0.4 + 0.1 * custom_scale;
+lid_crest_tol = 0.2 + 0.1 * custom_scale;
+neck_wall = 1.5 + 1.0 * custom_scale;
+lid_wall = 1.5 + 1.0 * custom_scale;
+thread_depth = 1.0 + 0.5 * custom_scale;
+
+r_inner = is_custom ? inner_diameter / 2 : 11.0;
+r_neck = is_custom ? r_inner + neck_wall : 12.5;
+r_thread_nominal = is_custom ? r_neck + thread_depth + container_tol : 13.7;
+neck_overlap = 0.2;
 
 // Derived radii and heights
-r_c_thread = r_thread_pet - container_tol;
-r_lid_inner = r_thread_pet + lid_bore_tol;
+r_c_thread = r_thread_nominal - container_tol;
+r_lid_inner = r_thread_nominal + lid_bore_tol;
 r_lid_crest = r_neck + lid_crest_tol;
 r_lid = r_lid_inner + lid_wall;
 
-r_outer = same_radius ? r_lid : outer_radius;
+min_wall = 1.2;
+r_outer = flush_with_lid ? r_lid : r_inner + max(min_wall, wall_thickness);
 c_lip = r_lid - r_outer;
 
 bottom_chamfer = min(1.5, max(0, r_outer - r_inner));
-container_bottom = 1.6;
+container_bottom = 1.6 + 0.8 * custom_scale;
 min_body_h = max(3.0, bottom_chamfer + (c_lip > 0 ? c_lip + 0.6 : 0) + 0.5);
 body_h = max(min_body_h, inner_height + container_bottom - (neck_h - neck_overlap));
 actual_inner_h = body_h + neck_h - neck_overlap - container_bottom;
@@ -89,7 +104,7 @@ actual_inner_h = body_h + neck_h - neck_overlap - container_bottom;
 text_z_min = bottom_chamfer;
 text_z_max = body_h - (c_lip > 0 ? c_lip + 0.6 : 0);
 
-lid_bottom = lid_eylets ? 4 : 2;
+lid_bottom = (lid_eylets ? 4 : 2) + 0.8 * custom_scale;
 lid_cavity_h = neck_h + max(1.0, gasket_h - 0.5);
 lid_h = lid_bottom + lid_cavity_h;
 
@@ -102,6 +117,10 @@ echo(
     actual_inner_h,
     "mm (Ø",
     2 * r_inner,
+    "mm) | Outer: Ø",
+    2 * r_outer,
+    "mm (Lid Ø",
+    2 * r_lid,
     "mm) | Container (no lid): ",
     total_h_container,
     "mm | Total (with lid): ",
@@ -111,6 +130,10 @@ echo(
 );
 if (actual_inner_h > inner_height + 0.01)
   echo(str("WARNING: inner_height clamped to minimum ", actual_inner_h, "mm for ", thread_type));
+if (!flush_with_lid && wall_thickness < min_wall)
+  echo(str("WARNING: wall_thickness clamped to minimum ", min_wall, "mm"));
+if (pole_cap && pole_cap_d <= 2 * r_lid)
+  echo(str("WARNING: pole_cap_d (", pole_cap_d, "mm) must be larger than lid outer diameter (", 2 * r_lid, "mm)"));
 
 thread_flank_angle = 30;
 
@@ -220,49 +243,107 @@ function text_unit_width(txt) =
   : let (tm = textmetrics(txt, size=10, font=font)) !is_undef(tm) ? tm.size[0] / 10
   : sum_list([for (i = [0:len(txt) - 1]) est_char_width(txt[i])]) * 1.05;
 
-function auto_line_text_size(txt, two_lines = false) =
+function auto_line_text_size(txt, two_lines = false, horizontal = false) =
   let (
-    avail_len = max(4, (text_z_max - text_z_min) - 6.0),
+    avail_z = max(4, (text_z_max - text_z_min) - 6.0),
     w = text_unit_width(txt),
-    max_h = (two_lines ? 0.36 : 0.45) * r_outer
+    logo_half_deg = (logo_on_sides != "none") ? (logo_size / 2 / r_outer * 180 / PI) : 0,
+    max_arc_deg = (logo_on_sides != "none") ? min(120, max(30, 2 * (90 - logo_half_deg - 10))) : 120,
+    avail_arc = r_outer * max_arc_deg * PI / 180,
+    max_h = horizontal
+      ? min(two_lines ? avail_z / 2.45 : avail_z * 0.65, (two_lines ? 0.36 : 0.50) * r_outer)
+      : (two_lines ? 0.36 : 0.45) * r_outer,
+    avail_len = horizontal ? avail_arc : avail_z
   ) w <= 0 ? 0 : min(max_h, avail_len / w);
 
-module curved_text(txt, size, thickness = 0.65) {
+module curved_text(txt, size, thickness = 0.65, cut = false) {
   text_z_center = (text_z_min + text_z_max) / 2;
   difference() {
     intersection() {
-      translate([0, r_outer - 5, text_z_center])
+      translate([0, 0, text_z_center])
         rotate([-90, 90, 0])
-          linear_extrude(10, convexity=10) {
+          linear_extrude(r_outer + 2, convexity=10) {
             text(txt, size=size, halign="center", valign="center", font=font);
           }
       translate([0, 0, text_z_min])
-        cylinder(r=r_outer + 0.01, h=max(0.1, text_z_max - text_z_min));
+        cylinder(r=r_outer + (cut ? 1.0 : 0.01), h=max(0.1, text_z_max - text_z_min));
     }
     translate([0, 0, -1])
       cylinder(r=r_outer - thickness, h=body_h + 2);
   }
 }
 
-module create_side_text(t1, t2, manual_size) {
-  two_lines = (t1 != "" && t2 != "");
-  s1 = t1 == "" ? 0 : (manual_size > 0 ? manual_size : auto_line_text_size(t1, two_lines));
-  s2 = t2 == "" ? 0 : (manual_size > 0 ? manual_size : auto_line_text_size(t2, two_lines));
+module curved_text_horizontal(txt, size, z_pos, thickness = 0.65, cut = false) {
+  est_w = max(size, text_unit_width(txt) * size * 1.1);
+  // Wrap in narrow angular slices for undistorted cylindrical curvature
+  slice_arc = max(0.8, r_outer * 5 * PI / 180);
+  slices = max(1, ceil(est_w / slice_arc));
+  step_w = est_w / slices;
 
-  if (two_lines) {
-    gap = 0.45 * (s1 + s2) / 2;
-    a1 = ( (s2 + gap) / 2) / r_outer * 180 / PI;
-    a2 = -( (s1 + gap) / 2) / r_outer * 180 / PI;
-    if (s1 > 0)
-      rotate([0, 0, a1])
-        curved_text(t1, s1);
-    if (s2 > 0)
-      rotate([0, 0, a2])
-        curved_text(t2, s2);
-  } else if (s1 > 0) {
-    curved_text(t1, s1);
-  } else if (s2 > 0) {
-    curved_text(t2, s2);
+  difference() {
+    intersection() {
+      union() {
+        for (i = [0:slices - 1]) {
+          x_i = -est_w / 2 + (i + 0.5) * step_w;
+          a_i = x_i / r_outer * 180 / PI;
+          rotate([0, 0, a_i])
+            translate([0, 0, z_pos])
+              rotate([90, 0, 180])
+                linear_extrude(r_outer + 2, convexity=10)
+                  intersection() {
+                    translate([-x_i, 0])
+                      text(txt, size=size, halign="center", valign="center", font=font);
+                    square([step_w + 0.05, size * 2.5], center=true);
+                  }
+        }
+      }
+      translate([0, 0, text_z_min])
+        cylinder(r=r_outer + (cut ? 1.0 : 0.01), h=max(0.1, text_z_max - text_z_min));
+    }
+    translate([0, 0, -1])
+      cylinder(r=r_outer - thickness, h=body_h + 2);
+  }
+}
+
+module create_side_text(t1, t2, manual_size, same_size = false, orientation = "vertical", cut = false) {
+  horizontal = (orientation == "horizontal");
+  two_lines = (t1 != "" && t2 != "");
+  raw_s1 = t1 == "" ? 0 : (manual_size > 0 ? manual_size : auto_line_text_size(t1, two_lines, horizontal));
+  raw_s2 = t2 == "" ? 0 : (manual_size > 0 ? manual_size : auto_line_text_size(t2, two_lines, horizontal));
+  s1 = (two_lines && same_size) ? min(raw_s1, raw_s2) : raw_s1;
+  s2 = (two_lines && same_size) ? min(raw_s1, raw_s2) : raw_s2;
+  text_z_center = (text_z_min + text_z_max) / 2;
+
+  if (horizontal) {
+    if (two_lines) {
+      gap = 0.45 * (s1 + s2) / 2;
+      z1 = text_z_center + (s2 + gap) / 2;
+      z2 = text_z_center - (s1 + gap) / 2;
+      if (s1 > 0)
+        curved_text_horizontal(t1, s1, z1, cut=cut);
+      if (s2 > 0)
+        curved_text_horizontal(t2, s2, z2, cut=cut);
+    } else if (s1 > 0) {
+      curved_text_horizontal(t1, s1, text_z_center, cut=cut);
+    } else if (s2 > 0) {
+      curved_text_horizontal(t2, s2, text_z_center, cut=cut);
+    }
+  } else {
+    if (two_lines) {
+      gap = 0.45 * (s1 + s2) / 2;
+      a1 = ( (s2 + gap) / 2) / r_outer * 180 / PI;
+      a2 = -( (s1 + gap) / 2) / r_outer * 180 / PI;
+      if (s1 > 0)
+        rotate([0, 0, a1])
+          curved_text(t1, s1, cut=cut);
+      if (s2 > 0)
+        rotate([0, 0, a2])
+          curved_text(t2, s2, cut=cut);
+    } else if (s1 > 0) {
+      curved_text(t1, s1, cut=cut);
+    } else if (s2 > 0) {
+      curved_text(t2, s2, cut=cut);
+    }
   }
 }
 
@@ -280,7 +361,7 @@ module logo_2d(size = logo_size) {
       }
 }
 
-module curved_logo(size = logo_size, thickness = 0.65) {
+module curved_logo(size = logo_size, thickness = 0.65, cut = false) {
   text_z_center = (text_z_min + text_z_max) / 2;
   difference() {
     intersection() {
@@ -290,7 +371,7 @@ module curved_logo(size = logo_size, thickness = 0.65) {
             rotate([0, 0, -logo_rotate])
               logo_2d(size);
       translate([0, 0, text_z_min])
-        cylinder(r=r_outer + 0.01, h=max(0.1, text_z_max - text_z_min));
+        cylinder(r=r_outer + (cut ? 1.0 : 0.01), h=max(0.1, text_z_max - text_z_min));
     }
     translate([0, 0, -1])
       cylinder(r=r_outer - thickness, h=body_h + 2);
@@ -300,23 +381,23 @@ module curved_logo(size = logo_size, thickness = 0.65) {
 // Align elements to world axes: Side A on -Y (front), Side Logo 1 on -X (left), Side B on +Y (back)
 text_base_angle = 180;
 
-module create_text() {
+module create_text(cut = false) {
   render() rotate([0, 0, text_base_angle]) {
     if (logo_on_side_A)
-      curved_logo();
+      curved_logo(cut=cut);
     else
-      create_side_text(Text_A1, Text_A2, Text_A_size);
+      create_side_text(Text_A1, Text_A2, Text_A_size, Text_A_same_size, Text_A_orientation, cut=cut);
 
     rotate([0, 0, 180])
-      create_side_text(Text_B1, Text_B2, Text_B_size);
+      create_side_text(Text_B1, Text_B2, Text_B_size, Text_B_same_size, Text_B_orientation, cut=cut);
 
     // -90 deg places the side logo between Text_A and Text_B when reading top-to-bottom
     if (logo_on_sides == "one" || logo_on_sides == "both")
       rotate([0, 0, -90])
-        curved_logo();
+        curved_logo(cut=cut);
     if (logo_on_sides == "both")
       rotate([0, 0, 90])
-        curved_logo();
+        curved_logo(cut=cut);
   }
 }
 
@@ -345,7 +426,7 @@ module container() {
         translate([0, 0, 1]) cylinder(r=r_inner, h=body_h);
       }
 
-    create_text();
+    create_text(cut=true);
   }
 }
 
@@ -411,7 +492,7 @@ module lid_pole_cap() {
     //Reinforcement
     b = 45;
     w = 10;
-    if (pole_cap_reinforcement)
+    if (pole_cap_reinforcement && pole_cap_d / 2 > r_lid + 1)
       for (a = [0, 90, 180, 270])
         rotate([0, 0, a])
           intersection() {
@@ -477,8 +558,10 @@ difference() {
       create_gasket();
   }
 
-  if (test_cut)
+  if (test_cut) {
+    cut_xy = max(r_outer, r_lid, pole_cap ? pole_cap_d / 2 + lid_wall : 0) + 10;
     translate([0, 0, -1])
       rotate([0, 0, -90])
-        cube([40, 40, total_h_assembled + 10]);
+        cube([cut_xy, cut_xy, total_h_assembled + 10]);
+  }
 }
