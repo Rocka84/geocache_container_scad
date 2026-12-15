@@ -11,7 +11,7 @@ A parametric, PETling-compatible geocache container and lid written in OpenSCAD.
 - **Optional Geocaching logo:** Place on front and/or sides with adjustable size and orientation.
 - **Multicolor & multi-material ready:** Export `container` + `text_only` for flush multicolor prints, and `lid` + `gasket` for a flat TPU sealing gasket.
 - **Flat TPU gasket (`gasket`):** Sits captive in a dedicated recess at the lid floor (held in place by the lid thread, also seals on real PETlings). Print separately in TPU or load together with `lid` for multi-material printing.
-- **Customizable dimensions & lid options:** Set the usable interior height including neck/thread (`inner_height`, with total dimensions logged to the console), flush-with-lid body or custom `wall_thickness`, lid eyelets, and an optional pole cap.
+- **Customizable dimensions & lid options:** Set the usable interior height including neck/thread (`inner_height`, with total dimensions logged to the console), flush-with-lid body or custom `wall_thickness`, lid eyelet, and an optional pole cap.
 
 ## Local Usage (OpenSCAD)
 

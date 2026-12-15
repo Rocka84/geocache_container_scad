@@ -43,7 +43,7 @@ logo_size = 20; //[5:0.5:60]
 logo_rotate = 0; //[0: "Upright", 90: "Horizontal (like text)"]
 
 /* [Lid] */
-lid_eylets = false;
+lid_eyelet = false;
 // Flat TPU gasket thickness inside the lid (0 = disabled)
 gasket_h = 1.5; //[0:0.1:2.5]
 pole_cap = false;
@@ -104,7 +104,8 @@ actual_inner_h = body_h + neck_h - neck_overlap - container_bottom;
 text_z_min = bottom_chamfer;
 text_z_max = body_h - (c_lip > 0 ? c_lip + 0.6 : 0);
 
-lid_bottom = (lid_eylets ? 4 : 2) + 0.8 * custom_scale;
+lid_bottom = (lid_eyelet ? 5 : 2) + 0.8 * custom_scale;
+lid_bottom_chamfer = lid_eyelet ? min(4, r_lid - 3) : 1;
 lid_cavity_h = neck_h + max(1.0, gasket_h - 0.5);
 lid_h = lid_bottom + lid_cavity_h;
 
@@ -433,11 +434,11 @@ module container() {
 module lid() {
   thread_z_start = gasket_h > 0 ? lid_bottom + gasket_h : lid_bottom - 0.2;
   lid_pole_cap()
-    lid_add_eyelets() {
+    lid_add_eyelet() {
       difference() {
         union() {
-          cylinder(r1=r_lid - 1, r2=r_lid, h=1);
-          translate([0, 0, 1]) cylinder(r=r_lid, h=lid_h - 1.4);
+          cylinder(r1=r_lid - lid_bottom_chamfer, r2=r_lid, h=lid_bottom_chamfer);
+          translate([0, 0, lid_bottom_chamfer]) cylinder(r=r_lid, h=lid_h - lid_bottom_chamfer - 0.4);
           translate([0, 0, lid_h - 0.4]) cylinder(r1=r_lid, r2=r_lid - 0.4, h=0.4);
         }
         translate([0, 0, lid_bottom]) cylinder(r=r_lid_inner, h=lid_cavity_h + 1);
@@ -451,22 +452,24 @@ module lid() {
     }
 }
 
-module mirror_copy(axis) {
-  children();
-  mirror(axis) children();
+module teardrop_2d(r) {
+  circle(r=r);
+  rotate(45) square(r);
 }
 
-module lid_add_eyelets() {
-  if (!lid_eylets)
+module lid_add_eyelet() {
+  if (!lid_eyelet)
     children();
   else {
-    eyelet_x = ( (r_lid - 1) + (r_lid_inner - lid_bottom)) / 2;
+    hole_r = 1.1;
+    hole_z = lid_bottom_chamfer / 2 + 0.1;
     difference() {
       children();
-      mirror_copy([1, 0, 0])
-        translate([eyelet_x, 0, 0])
-          rotate([0, 45, 0])
-            cylinder(h=2 * lid_bottom + 4, r=1, center=true);
+      // Apex points toward +Z (print up) for support-free 45 deg overhang
+      translate([0, 0, hole_z])
+        rotate([90, 0, 90])
+          linear_extrude(height=2 * r_lid + 2, center=true)
+            teardrop_2d(hole_r);
     }
   }
 }
