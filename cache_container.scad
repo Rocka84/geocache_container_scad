@@ -56,6 +56,8 @@ pole_cap_reinforcement = true;
 
 /* [Debugging] */
 test_cut = false;
+// Max horizontal text wrap angle (deg)
+text_max_arc = 110; //[30:5:160]
 $fn = 300;
 
 module __Customizer_End__(){}
@@ -249,7 +251,7 @@ function auto_line_text_size(txt, two_lines = false, horizontal = false) =
     avail_z = max(4, (text_z_max - text_z_min) - 6.0),
     w = text_unit_width(txt),
     logo_half_deg = (logo_on_sides != "none") ? (logo_size / 2 / r_outer * 180 / PI) : 0,
-    max_arc_deg = (logo_on_sides != "none") ? min(120, max(30, 2 * (90 - logo_half_deg - 10))) : 120,
+    max_arc_deg = (logo_on_sides != "none") ? min(text_max_arc, max(30, 2 * (90 - logo_half_deg - 10))) : text_max_arc,
     avail_arc = r_outer * max_arc_deg * PI / 180,
     max_h = horizontal
       ? min(two_lines ? avail_z / 2.45 : avail_z * 0.65, (two_lines ? 0.36 : 0.50) * r_outer)
