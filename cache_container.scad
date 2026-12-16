@@ -445,11 +445,17 @@ module lid() {
         }
         translate([0, 0, lid_bottom]) cylinder(r=r_lid_inner, h=lid_cavity_h + 1);
       }
-      intersection() {
-        translate([0, 0, lid_bottom - thread_pitch])
-          thread(r_lid_inner, r_lid_crest, thread_pitch, lid_cavity_h + 2 * thread_pitch);
-        translate([0, 0, thread_z_start])
-          cylinder(r=r_lid - 0.45, h=lid_h - thread_z_start);
+      difference() {
+        intersection() {
+          translate([0, 0, lid_bottom - thread_pitch])
+            thread(r_lid_inner, r_lid_crest, thread_pitch, lid_cavity_h + 2 * thread_pitch);
+          translate([0, 0, thread_z_start])
+            cylinder(r=r_lid - 0.45, h=lid_h - thread_z_start);
+        }
+        // 45 deg relief cone so the thread grows out of the lid wall without mid-air overhangs
+        if (gasket_h > 0)
+          translate([0, 0, thread_z_start - 0.01])
+            cylinder(r1=r_lid_inner + 0.01, r2=0, h=r_lid_inner + 0.01);
       }
     }
 }
